@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b121b">
+<title>Narwhal Console / Scanner Control</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle cx="18" cy="18" r="7"/><path d="M18 4v6M18 26v6M4 18h6M26 18h6"/></svg>
+    <div>NARWHAL <b>CONSOLE</b><small>SCANNER CONTROL</small></div>
+  </a>
+  <nav aria-label="Workspace">
+    <button class="nav-active">Scanner console</button>
+    <a href="https://github.com/jeremedotxyz/narwhal-console" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+  <span class="local"><i></i> SIMULATED LINK</span>
+</header>
+
+<main class="workbench">
+  <aside class="sidebar">
+    <div class="aside-title"><span>01 / LINK</span><b>Sensor status</b></div>
+    <section class="link-section">
+      <div class="label-line"><label>SCANNER</label><span id="link-mode">SIM</span></div>
+      <h2 id="scanner-id">—</h2>
+      <p id="scanner-fw">—</p>
+      <dl class="telemetry">
+        <div><dt>State</dt><dd id="t-state">—</dd></div>
+        <div><dt>Uptime</dt><dd id="t-uptime">—</dd></div>
+        <div><dt>Die temp</dt><dd id="t-temp">—</dd></div>
+        <div><dt>Supply</dt><dd id="t-volt">—</dd></div>
+        <div><dt>Mirror temp</dt><dd id="t-mirror">—</dd></div>
+      </dl>
+    </section>
+
+    <div class="aside-title"><span>02 / MISSION</span><b>Operations</b></div>
+    <section>
+      <div class="cmd-grid">
+        <button id="cmd-arm" class="primary">Arm scanner</button>
+        <button id="cmd-disarm" class="secondary">Disarm</button>
+        <button id="cmd-scan" class="primary">Start scan</button>
+        <button id="cmd-stop" class="secondary">Stop scan</button>
+      </div>
+      <button id="cmd-record" class="secondary record">● Record mission</button>
+      <p class="hint" id="mission-hint">Arm the scanner to enable emission controls.</p>
+    </section>
+
+    <div class="aside-title"><span>03 / LASER</span><b>Emission</b></div>
+    <section>
+      <label class="control-label" for="p-range-max">Max range <output id="v-range-max">20 m</output></label>
+      <input id="p-range-max" type="range" min="5" max="30" step="0.5" value="20">
+      <label class="control-label" for="p-range-min">Min range <output id="v-range-min">1 m</output></label>
+      <input id="p-range-min" type="range" min="0.5" max="10" step="0.5" value="1">
+      <label class="control-label" for="p-rep-rate">Rep rate <output id="v-rep-rate">5000 Hz</output></label>
+      <input id="p-rep-rate" type="range" min="1000" max="20000" step="500" value="5000">
+      <label class="control-label" for="p-energy">Pulse energy <output id="v-energy">5</output></label>
+      <input id="p-energy" type="range" min="1" max="10" step="1" value="5">
+    </section>
+
+    <div class="aside-title"><span>04 / SCANNER</span><b>Beam steering</b></div>
+    <section>
+      <label class="control-label" for="p-scan-rate">Scan rate <output id="v-scan-rate">30°/s</output></label>
+      <input id="p-scan-rate" type="range" min="5" max="120" step="1" value="30">
+      <label class="control-label" for="p-for">Field of regard <output id="v-for">30°</output></label>
+      <input id="p-for" type="range" min="10" max="60" step="1" value="30">
+      <label class="control-label" for="p-tilt">Tilt <output id="v-tilt">0°</output></label>
+      <input id="p-tilt" type="range" min="-30" max="30" step="1" value="0">
+      <button id="apply-params" class="secondary">Apply parameters →</button>
+    </section>
+
+    <div class="sidebar-foot">
+      <b>SIMULATED SENSOR</b>
+      <p>NWP1 datagrams are generated locally. No physical emission occurs.</p>
+      <span>v0.1.0 · ENGINEERING REFERENCE</span>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <div class="workspace-heading">
+      <div>
+        <p class="eyebrow">NEREID-532 / LIVE CONSOLE</p>
+        <h1>Underwater LiDAR control.</h1>
+      </div>
+      <span id="conn-badge" class="conn-badge">CONNECTING</span>
+    </div>
+
+    <div class="metrics">
+      <div><span>STATE</span><strong id="m-state">—</strong><small id="m-emitting">emission off</small></div>
+      <div><span>RETURN RATE</span><strong id="m-pps">—</strong><small>points / second</small></div>
+      <div><span>PACKET RATE</span><strong id="m-ppkt">—</strong><small>NWP1 datagrams / s</small></div>
+      <div><span>SCAN LINES</span><strong id="m-lines">—</strong><small id="m-seq">seq —</small></div>
+    </div>
+
+    <div class="viewer-panel">
+      <div class="viewer-toolbar">
+        <div class="view-tabs" role="tablist" aria-label="Telemetry view">
+          <button role="tab" aria-selected="true" data-view="fan">Fan view</button>
+          <button role="tab" aria-selected="false" data-view="plan">Plan (X/Z)</button>
+          <button role="tab" aria-selected="false" data-view="rate">Rate history</button>
+        </div>
+        <div class="viewer-actions"><span id="point-count">—</span></div>
+      </div>
+      <div id="canvas-wrap">
+        <canvas id="scope" aria-label="Live point return display"></canvas>
+        <div class="map-title"><span id="view-title">FAN VIEW</span><small id="view-subtitle">angle vs range · simulated returns</small></div>
+        <div class="view-hint" id="view-hint">LIVE TELEMETRY · 2 Hz REFRESH</div>
+      </div>
+      <div class="viewer-status">
+        <span><i></i><b id="status">Waiting for scanner…</b></span>
+        <span>COORDS: <b>SENSOR LOCAL / m</b></span>
+        <span>FRAME: <b id="frame-tag">X RIGHT · Y DOWN · Z FWD</b></span>
+      </div>
+    </div>
+
+    <div class="bottom-panels">
+      <section class="events-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">05 / EVENT LOG</p><h3>Command and link history</h3></div>
+        </div>
+        <ol id="event-log" class="event-log"></ol>
+      </section>
+      <section class="quality-panel">
+        <p class="eyebrow">06 / COUNTERS</p>
+        <h3>Session totals</h3>
+        <dl>
+          <div><dt>Points emitted</dt><dd id="c-points">—</dd></div>
+          <div><dt>Packets sent</dt><dd id="c-packets">—</dd></div>
+          <div><dt>Scan lines</dt><dd id="c-lines">—</dd></div>
+          <div><dt>Commands accepted</dt><dd id="c-accepted">—</dd></div>
+          <div><dt>Commands rejected</dt><dd id="c-rejected">—</dd></div>
+        </dl>
+        <p>Rejects are interlock violations — e.g. emission while disarmed. The simulator enforces the same ordering rules a real safety controller would.</p>
+      </section>
+    </div>
+
+    <footer class="workspace-footer">
+      <span>NARWHAL CONSOLE <b>/</b> COMMAND → SCAN → TELEMETRY</span>
+      <span id="footer-note">SIMULATED BACKEND · NO HARDWARE</span>
+    </footer>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
